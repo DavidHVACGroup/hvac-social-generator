@@ -29,12 +29,14 @@ const defaultData: GeneratedData = {
 
 export default function Home() {
   const graphicRef = useRef<HTMLDivElement>(null);
+  const previewFrameRef = useRef<HTMLDivElement>(null);
   const { data: session, status } = useSession();
 
   const [jd, setJd] = useState("");
   const [data, setData] = useState<GeneratedData>(defaultData);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [mobilePreviewScale, setMobilePreviewScale] = useState<number | null>(null);
 
   const [selectedBrandId, setSelectedBrandId] = useState("hvac");
   const [postLabel, setPostLabel] = useState(brands[0].hotJobsLabel);
@@ -47,6 +49,39 @@ export default function Home() {
   const [uploadedBackground, setUploadedBackground] = useState<string | null>(
     null,
   );
+
+  useEffect(() => {
+    const frame = previewFrameRef.current;
+    if (!frame) return;
+
+    const updateScale = () => {
+      if (window.innerWidth > 850) {
+        setMobilePreviewScale(null);
+        return;
+      }
+
+      const styles = window.getComputedStyle(frame);
+      const horizontalPadding =
+        parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+      const horizontalBorders =
+        parseFloat(styles.borderLeftWidth) + parseFloat(styles.borderRightWidth);
+      const availableWidth = Math.max(
+        0,
+        frame.getBoundingClientRect().width - horizontalPadding - horizontalBorders,
+      );
+      setMobilePreviewScale(Math.min(1, availableWidth / 1080));
+    };
+
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(frame);
+    window.addEventListener("resize", updateScale);
+    updateScale();
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateScale);
+    };
+  }, []);
 
   const selectedBrand =
     brands.find((brand) => brand.id === selectedBrandId) ?? brands[0];
@@ -464,9 +499,21 @@ export default function Home() {
           <h2>Single Job Template</h2>
         </header>
 
-        <div className="social-card-frame">
-          <div className="preview-card-scale">
-            <div className="preview-card-transform">
+        <div className="social-card-frame" ref={previewFrameRef}>
+          <div
+            className="preview-card-scale"
+            style={mobilePreviewScale === null ? undefined : {
+              width: `${1080 * mobilePreviewScale}px`,
+              height: `${1080 * mobilePreviewScale}px`,
+              flexBasis: `${1080 * mobilePreviewScale}px`,
+            }}
+          >
+            <div
+              className="preview-card-transform"
+              style={mobilePreviewScale === null ? undefined : {
+                transform: `scale(${mobilePreviewScale})`,
+              }}
+            >
               <div ref={graphicRef} className="social-card">
 
             <div
