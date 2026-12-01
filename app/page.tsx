@@ -55,7 +55,9 @@ export default function Home() {
     if (!frame) return;
 
     const updateScale = () => {
-      if (window.innerWidth > 850) {
+      // The layout stacks into a single column up to 1500px, so keep the
+      // preview fit-to-width active throughout that responsive layout.
+      if (window.innerWidth > 1500) {
         setMobilePreviewScale(null);
         return;
       }
