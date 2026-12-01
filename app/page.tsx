@@ -241,6 +241,37 @@ export default function Home() {
         logging: false,
         scrollX: 0,
         scrollY: 0,
+        // The live preview scales its parent on narrow screens. Remove that
+        // transform in the cloned document so the PNG stays at native size.
+        onclone: (clonedDocument) => {
+          const scaleWrapper = clonedDocument.querySelector<HTMLElement>(
+            ".preview-card-scale",
+          );
+          const transformWrapper = clonedDocument.querySelector<HTMLElement>(
+            ".preview-card-transform",
+          );
+          const clonedCard = clonedDocument.querySelector<HTMLElement>(
+            ".social-card",
+          );
+
+          if (scaleWrapper) {
+            scaleWrapper.style.width = "1080px";
+            scaleWrapper.style.height = "1080px";
+            scaleWrapper.style.flexBasis = "1080px";
+            scaleWrapper.style.maxWidth = "none";
+          }
+          if (transformWrapper) {
+            transformWrapper.style.width = "1080px";
+            transformWrapper.style.height = "1080px";
+            transformWrapper.style.transform = "none";
+          }
+          if (clonedCard) {
+            clonedCard.style.width = "1080px";
+            clonedCard.style.height = "1080px";
+            clonedCard.style.flex = "0 0 1080px";
+            clonedCard.style.transform = "none";
+          }
+        },
       });
       const dataUrl = canvas.toDataURL("image/png");
 
