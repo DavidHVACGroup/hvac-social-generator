@@ -597,10 +597,6 @@ select {
     position: static;
   }
 
-  .social-card {
-    transform: scale(0.75);
-    margin-bottom: -270px;
-  }
 }
 
 @media (max-width: 850px) {
@@ -612,10 +608,6 @@ select {
     grid-template-columns: 1fr;
   }
 
-  .social-card {
-    transform: scale(0.52);
-    margin-bottom: -518px;
-  }
 }
 
 /* FINAL FOOTER OVERRIDES */
