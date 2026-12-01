@@ -1370,6 +1370,7 @@ html, body { background: #f2f6f9; }
 /* Final footer positioning: move contact block right and hide divider edge. */
 .card-footer .contact-details {
   left: 695px !important;
+  top: 35px !important;
   z-index: 3 !important;
 }
 
