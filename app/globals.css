@@ -941,3 +941,92 @@ html, body { background: #f2f6f9; }
 .footer-logo { left: 66px !important; }
 .consultant-image { left: 450px !important; }
 .contact-details { left: 675px !important; }
+
+/* App interface polish: square HVAC styling, keeping the generated graphic intact. */
+.controls-panel,
+.preview-panel,
+.account-profile,
+.login-card,
+.social-card-frame,
+.sign-out-button,
+.generate-button,
+.secondary-button,
+.remove-button,
+.download-button,
+.microsoft-signin-button,
+.controls-panel input,
+.controls-panel select,
+.controls-panel textarea,
+.controls-panel input[type="file"]::file-selector-button,
+.shared-login-form input {
+  border-radius: 0 !important;
+}
+
+.controls-panel h1::after {
+  content: none !important;
+  display: none !important;
+}
+
+.login-card {
+  border-top: 6px solid var(--navy) !important;
+}
+
+.login-logo {
+  display: block;
+  width: 100%;
+  height: 72px;
+  padding: 14px 20px;
+  border-radius: 0 !important;
+  background: var(--navy) !important;
+}
+
+.shared-login-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+  text-align: left;
+}
+
+.shared-login-form label {
+  display: block;
+  margin: 0;
+  color: #284255;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.shared-login-form input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin: 0 0 8px;
+  padding: 11px 12px;
+  border: 1px solid #9eb3c0;
+  background: #fff;
+  color: #102033;
+}
+
+.shared-login-form input:focus {
+  border-color: var(--blue);
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.shared-login-form .microsoft-signin-button {
+  min-height: 48px;
+  margin-top: 4px;
+  background: var(--navy);
+}
+
+.login-error {
+  margin: 0;
+  color: #b4232d;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+@media (max-width: 520px) {
+  .login-page { padding: 16px; }
+  .login-card { padding: 24px; }
+}
