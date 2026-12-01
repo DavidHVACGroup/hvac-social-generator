@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { toPng } from "html-to-image";
+import { getFontEmbedCSS, toPng } from "html-to-image";
 import { signOut, useSession } from "next-auth/react";
 
 import { backgrounds } from "@/data/backgrounds";
@@ -179,11 +179,17 @@ export default function Home() {
     setExporting(true);
 
     try {
+      // Wait until the browser has loaded the web font before creating the PNG,
+      // then embed the font data so the exported image uses the same typeface.
+      await document.fonts.ready;
+      const fontEmbedCSS = await getFontEmbedCSS(graphicRef.current);
+
       const dataUrl = await toPng(graphicRef.current, {
         width: 1080,
         height: 1080,
         pixelRatio: 1,
         cacheBust: true,
+        fontEmbedCSS,
       });
 
       const safeTitle = data.job_title
@@ -343,7 +349,7 @@ export default function Home() {
           {loading ? "Generating..." : "Generate Post"}
         </button>
 
-        <div className="editor-grid">
+        <div className="editor-grid details-grid">
           <label>
             Post label
             <input
@@ -418,26 +424,28 @@ export default function Home() {
             </button>
           </div>
 
-          {data.bullets.map((bullet, index) => (
-            <div className="bullet-input-row" key={index}>
-              <input
-                value={bullet}
-                maxLength={55}
-                onChange={(event) =>
-                  updateBullet(index, event.target.value)
-                }
-              />
+          <div className="bullet-input-grid">
+            {data.bullets.map((bullet, index) => (
+              <div className="bullet-input-row" key={index}>
+                <input
+                  value={bullet}
+                  maxLength={55}
+                  onChange={(event) =>
+                    updateBullet(index, event.target.value)
+                  }
+                />
 
-              <button
-                type="button"
-                onClick={() => removeBullet(index)}
-                className="remove-button"
-                aria-label={`Remove bullet ${index + 1}`}
-              >
-                ×
-              </button>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  onClick={() => removeBullet(index)}
+                  className="remove-button"
+                  aria-label={`Remove bullet ${index + 1}`}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
 
         <button
@@ -451,10 +459,15 @@ export default function Home() {
       </section>
 
       <section className="preview-panel">
-        <h2>Preview</h2>
+        <header className="preview-panel-heading">
+          <span className="preview-panel-kicker">Content Preview</span>
+          <h2>Single Job Template</h2>
+        </header>
 
         <div className="social-card-frame">
-          <div ref={graphicRef} className="social-card">
+          <div className="preview-card-scale">
+            <div className="preview-card-transform">
+              <div ref={graphicRef} className="social-card">
 
             <div
               className="social-background"
@@ -472,7 +485,7 @@ export default function Home() {
 
             <div className="card-content">
               <div className="region-row">
-                <span>{postLabel.trim().toUpperCase() || "HOT JOBS"} /</span>
+                <span>{postLabel.trim().toUpperCase() || "HOT JOBS"}{"\u00a0/"}</span>
                 <strong>{region}</strong>
               </div>
 
@@ -573,6 +586,8 @@ export default function Home() {
     </div>
   </div>
 </footer>
+              </div>
+            </div>
           </div>
         </div>
       </section>

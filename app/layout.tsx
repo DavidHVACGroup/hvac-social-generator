@@ -32,6 +32,7 @@ export default function RootLayout({
         <link
           rel="stylesheet"
           href="https://use.typekit.net/ttf8tdi.css"
+          crossOrigin="anonymous"
         />
       </head>
 

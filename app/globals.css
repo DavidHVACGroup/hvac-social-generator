@@ -1030,3 +1030,278 @@ html, body { background: #f2f6f9; }
   .login-page { padding: 16px; }
   .login-card { padding: 24px; }
 }
+
+/* Compact wide-screen layout. The preview wrapper scales only what is shown on screen;
+   the 1080 x 1080 graphic itself remains at its export size. */
+@media (min-width: 1501px) {
+  .generator-page {
+    grid-template-columns: minmax(680px, 1.15fr) minmax(0, 0.85fr);
+    gap: 20px;
+    width: min(1900px, calc(100% - 48px));
+    margin: 16px auto;
+  }
+
+  .controls-panel,
+  .preview-panel {
+    padding: 18px 20px;
+  }
+
+  .controls-panel h1 {
+    margin-bottom: 14px;
+  }
+
+  .account-profile {
+    margin-bottom: 12px;
+    padding: 9px 11px;
+  }
+
+  .account-profile-details {
+    margin-top: 7px;
+    padding-top: 7px;
+  }
+
+  .editor-grid {
+    gap: 9px 12px;
+    margin-top: 12px;
+  }
+
+  .details-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .controls-panel textarea {
+    min-height: 108px;
+    height: 108px;
+    margin-top: 5px;
+    padding: 10px 12px;
+  }
+
+  .generate-button {
+    min-height: 40px;
+    margin: 9px 0 5px;
+    padding: 9px 16px;
+  }
+
+  .bullet-editor {
+    margin-top: 13px;
+  }
+
+  .bullet-editor-heading {
+    margin-bottom: 7px;
+  }
+
+  .bullet-editor input {
+    margin-bottom: 0;
+  }
+
+  .bullet-input-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 12px;
+  }
+
+  .bullet-input-row {
+    grid-template-columns: minmax(0, 1fr) 34px;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .bullet-input-row input {
+    min-width: 0;
+    min-height: 36px;
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+
+  .remove-button {
+    width: 34px;
+    height: 36px;
+  }
+
+  .download-button {
+    min-height: 40px;
+    margin-top: 11px;
+  }
+
+  .preview-panel h2 {
+    margin-bottom: 10px;
+  }
+
+  .social-card-frame {
+    min-height: 0;
+    height: auto;
+    padding: 8px;
+    overflow: hidden;
+  }
+
+  .preview-card-scale {
+    --preview-scale: 0.50;
+    width: 540px;
+    height: 540px;
+    flex: 0 0 540px;
+  }
+
+  .preview-card-transform {
+    width: 1080px;
+    height: 1080px;
+    transform: scale(var(--preview-scale));
+    transform-origin: top left;
+  }
+}
+
+@media (max-width: 1500px) {
+  .generator-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .controls-panel {
+    position: static;
+  }
+}
+
+@media (max-width: 850px) {
+  .details-grid,
+  .bullet-input-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .details-grid,
+  .bullet-input-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+@media (min-width: 1650px) {
+  .preview-card-scale {
+    --preview-scale: 0.57;
+    width: 616px;
+    height: 616px;
+    flex-basis: 616px;
+  }
+}
+
+@media (min-width: 1800px) {
+  .preview-card-scale {
+    --preview-scale: 0.62;
+    width: 670px;
+    height: 670px;
+    flex-basis: 670px;
+  }
+}
+
+@media (min-width: 2000px) {
+  .preview-card-scale {
+    --preview-scale: 0.66;
+    width: 713px;
+    height: 713px;
+    flex-basis: 713px;
+  }
+}
+
+/* Match the two desktop panels and give the preview the same heading hierarchy. */
+@media (min-width: 1501px) {
+  .generator-page {
+    align-items: stretch;
+  }
+
+  .controls-panel,
+  .preview-panel {
+    align-self: stretch;
+  }
+
+  .preview-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .preview-panel-heading {
+    margin-bottom: 10px;
+  }
+
+  .preview-panel-kicker {
+    display: block;
+    margin: 0 0 6px;
+    color: #527084;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .preview-panel h2 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.35px;
+  }
+
+  .preview-panel .social-card-frame {
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 1500px) {
+  .preview-panel-heading {
+    margin-bottom: 10px;
+  }
+
+  .preview-panel-kicker {
+    display: block;
+    margin: 0 0 6px;
+    color: #527084;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .preview-panel h2 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.35px;
+  }
+}
+
+/* Keep custom dropdown indicators consistently inset within the controls. */
+.controls-panel select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  padding-right: 42px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23003650' stroke-width='1.5'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 16px center !important;
+  background-size: 12px 8px !important;
+}
+
+/* Prevent the separator and footer call-to-action from breaking across lines. */
+.region-row {
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+}
+
+.region-row span,
+.region-row strong {
+  white-space: nowrap !important;
+}
+
+.contact-heading {
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+}
+
+.contact-heading strong,
+.contact-heading span {
+  white-space: nowrap !important;
+}
