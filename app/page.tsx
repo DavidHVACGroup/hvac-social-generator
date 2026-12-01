@@ -27,49 +27,77 @@ const defaultData: GeneratedData = {
   ],
 };
 
-async function waitForGraphicImages(element: HTMLElement) {
-  const imageUrls = new Set<string>();
+async function inlineGraphicImages(element: HTMLElement) {
+  const restore: Array<() => void> = [];
 
-  element.querySelectorAll<HTMLImageElement>("img").forEach((image) => {
-    const source = image.currentSrc || image.src;
-    if (source) imageUrls.add(source);
-  });
+  const toDataUrl = async (url: string) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Could not load graphic image: ${url}`);
 
-  const elementsWithGraphic = [element, ...element.querySelectorAll<HTMLElement>("*")];
-  const urlPattern = /url\(["']?(.*?)["']?\)/g;
+    const blob = await response.blob();
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () =>
+        typeof reader.result === "string"
+          ? resolve(reader.result)
+          : reject(new Error("Could not encode graphic image."));
+      reader.onerror = () => reject(reader.error ?? new Error("Could not read graphic image."));
+      reader.readAsDataURL(blob);
+    });
+  };
 
-  elementsWithGraphic.forEach((child) => {
-    const backgroundImage = window.getComputedStyle(child).backgroundImage;
-    for (const match of backgroundImage.matchAll(urlPattern)) {
-      if (match[1]) imageUrls.add(new URL(match[1], document.baseURI).href);
+  try {
+    for (const image of element.querySelectorAll<HTMLImageElement>("img")) {
+      const source = image.currentSrc || image.src;
+      if (!source || source.startsWith("data:")) continue;
+
+      const oldSrc = image.getAttribute("src");
+      const oldSrcSet = image.getAttribute("srcset");
+      restore.push(() => {
+        if (oldSrc === null) image.removeAttribute("src");
+        else image.setAttribute("src", oldSrc);
+        if (oldSrcSet === null) image.removeAttribute("srcset");
+        else image.setAttribute("srcset", oldSrcSet);
+      });
+
+      image.removeAttribute("srcset");
+      image.src = await toDataUrl(source);
+      await image.decode();
     }
-  });
 
-  await Promise.all(
-    [...imageUrls].map(
-      (source) =>
-        new Promise<void>((resolve) => {
-          const image = new Image();
-          const finish = () => resolve();
-          image.onload = finish;
-          image.onerror = finish;
-          image.src = source;
+    const elements = [element, ...element.querySelectorAll<HTMLElement>("*")];
+    const urlPattern = /url\((?:["']?)(.*?)(?:["']?)\)/g;
 
-          if (image.complete) finish();
-        }),
-    ),
-  );
+    for (const child of elements) {
+      const background = window.getComputedStyle(child).backgroundImage;
+      if (!background || background === "none" || !background.includes("url(")) continue;
 
-  await Promise.all(
-    Array.from(element.querySelectorAll<HTMLImageElement>("img"), (image) =>
-      image.decode().catch(() => undefined),
-    ),
-  );
+      const originalInlineBackground = child.style.backgroundImage;
+      let inlineBackground = background;
+      const matches = [...background.matchAll(urlPattern)];
 
-  // Let Safari paint decoded assets before html-to-image clones the graphic.
-  await new Promise<void>((resolve) =>
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-  );
+      for (const match of matches) {
+        const source = match[1];
+        if (!source || source.startsWith("data:")) continue;
+        const dataUrl = await toDataUrl(new URL(source, document.baseURI).href);
+        inlineBackground = inlineBackground.replace(match[0], `url("${dataUrl}")`);
+      }
+
+      restore.push(() => {
+        child.style.backgroundImage = originalInlineBackground;
+      });
+      child.style.backgroundImage = inlineBackground;
+    }
+
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+  } catch (error) {
+    restore.reverse().forEach((restoreElement) => restoreElement());
+    throw error;
+  }
+
+  return () => restore.reverse().forEach((restoreElement) => restoreElement());
 }
 
 export default function Home() {
@@ -262,18 +290,23 @@ export default function Home() {
 
     try {
       // Wait until the browser has loaded the web font before creating the PNG,
-      // and wait for all graphic images so mobile Safari captures them too.
+      // and inline image assets so mobile Safari embeds them in the PNG.
       await document.fonts.ready;
-      await waitForGraphicImages(graphicRef.current);
-      const fontEmbedCSS = await getFontEmbedCSS(graphicRef.current);
+      const restoreGraphicImages = await inlineGraphicImages(graphicRef.current);
 
-      const dataUrl = await toPng(graphicRef.current, {
-        width: 1080,
-        height: 1080,
-        pixelRatio: 1,
-        cacheBust: true,
-        fontEmbedCSS,
-      });
+      let dataUrl: string;
+      try {
+        const fontEmbedCSS = await getFontEmbedCSS(graphicRef.current);
+        dataUrl = await toPng(graphicRef.current, {
+          width: 1080,
+          height: 1080,
+          pixelRatio: 1,
+          cacheBust: true,
+          fontEmbedCSS,
+        });
+      } finally {
+        restoreGraphicImages();
+      }
 
       const safeTitle = data.job_title
         .toLowerCase()
