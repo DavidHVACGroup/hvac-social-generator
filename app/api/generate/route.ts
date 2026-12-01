@@ -100,11 +100,13 @@ function findBullets(lines: string[]): string[] {
   return [...new Set(candidates)].slice(0, 6);
 }
 
+const localPreviewEnabled = process.env.NODE_ENV === "development" && process.env.HVAC_LOCAL_PREVIEW === "true";
+
 export async function POST(request: Request) {
   try {
     const session = await auth();
 
-    if (!session?.user?.email) {
+    if (!localPreviewEnabled && !session?.user?.email) {
       return NextResponse.json({ error: "Sign in required." }, { status: 401 });
     }
 

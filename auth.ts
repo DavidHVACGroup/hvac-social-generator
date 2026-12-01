@@ -1,5 +1,7 @@
+import { timingSafeEqual } from "node:crypto";
 import NextAuth from "next-auth";
 import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id";
+import Credentials from "next-auth/providers/credentials";
 
 import { consultants } from "@/data/consultants";
 
@@ -25,19 +27,41 @@ const consultantForEmail = (email?: string | null) => {
   );
 };
 
+const sharedLoginEmail = (process.env.HVAC_SHARED_LOGIN_EMAIL ?? "marketing@hvacrecruitment.com").trim().toLowerCase();
+const sharedLoginPassword = process.env.HVAC_SHARED_LOGIN_PASSWORD;
+
 const isAdminEmail = (email?: string | null) =>
-  Boolean(email && adminEmails.has(email.toLowerCase()));
+  Boolean(email && (adminEmails.has(email.toLowerCase()) || email.toLowerCase() === sharedLoginEmail));
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  providers: isSingleTenantIssuer
-    ? [
-        MicrosoftEntraID({
-          clientId: process.env.AUTH_MICROSOFT_ENTRA_ID_ID,
-          clientSecret: process.env.AUTH_MICROSOFT_ENTRA_ID_SECRET,
-          issuer,
-        }),
-      ]
-    : [],
+  providers: [
+    ...(isSingleTenantIssuer
+      ? [
+          MicrosoftEntraID({
+            clientId: process.env.AUTH_MICROSOFT_ENTRA_ID_ID,
+            clientSecret: process.env.AUTH_MICROSOFT_ENTRA_ID_SECRET,
+            issuer,
+          }),
+        ]
+      : []),
+    Credentials({
+      id: "marketing",
+      name: "Marketing shared access",
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        const email = String(credentials?.email ?? "").trim().toLowerCase();
+        const password = String(credentials?.password ?? "");
+        if (!sharedLoginPassword || email !== sharedLoginEmail || !password) return null;
+        const expected = Buffer.from(sharedLoginPassword);
+        const supplied = Buffer.from(password);
+        if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) return null;
+        return { id: "marketing-shared", email: sharedLoginEmail, name: "Marketing team" };
+      },
+    }),
+  ],
   pages: {
     signIn: "/login",
   },
@@ -45,7 +69,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     strategy: "jwt",
   },
   callbacks: {
-    async signIn({ user }) {
+    async signIn({ user, account }) {
+      if (account?.provider === "marketing") return Boolean(sharedLoginPassword && user.email?.toLowerCase() === sharedLoginEmail);
       if (!isSingleTenantIssuer || !user.email) return false;
       return isAdminEmail(user.email) || Boolean(consultantForEmail(user.email));
     },
@@ -69,3 +94,4 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
 });
+

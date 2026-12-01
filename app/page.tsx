@@ -72,6 +72,12 @@ export default function Home() {
   useEffect(() => {
     if (status === "authenticated" && accountProfile) {
       setSelectedConsultantId(accountProfile.id);
+
+      const brand = brands.find((item) => item.id === accountProfile.brandId);
+      if (brand) {
+        setSelectedBrandId(brand.id);
+        setPostLabel(brand.hotJobsLabel);
+      }
     }
   }, [accountProfile?.id, status]);
 
@@ -266,9 +272,25 @@ export default function Home() {
             Consultant
             <select
               value={selectedConsultantId}
-              onChange={(event) =>
-                setSelectedConsultantId(event.target.value)
-              }
+              onChange={(event) => {
+                const consultantId = event.target.value;
+                const consultant = consultants.find(
+                  (item) => item.id === consultantId,
+                );
+
+                setSelectedConsultantId(consultantId);
+
+                if (consultant) {
+                  const brand = brands.find(
+                    (item) => item.id === consultant.brandId,
+                  );
+
+                  if (brand) {
+                    setSelectedBrandId(brand.id);
+                    setPostLabel(brand.hotJobsLabel);
+                  }
+                }
+              }}
             >
               {consultants.map((consultant) => (
                 <option key={consultant.id} value={consultant.id}>

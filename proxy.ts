@@ -1,7 +1,10 @@
 import { auth } from "@/auth";
 
+const localPreviewEnabled = process.env.NODE_ENV === "development" && process.env.HVAC_LOCAL_PREVIEW === "true";
+
 export default auth((request) => {
-  if (request.auth || request.nextUrl.pathname === "/login") return;
+  if (localPreviewEnabled) return;
+  if (request.auth?.user?.email || request.nextUrl.pathname === "/login") return;
 
   const loginUrl = new URL("/login", request.nextUrl.origin);
   loginUrl.searchParams.set("callbackUrl", request.nextUrl.pathname);
