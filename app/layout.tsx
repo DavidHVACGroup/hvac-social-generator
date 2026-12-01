@@ -29,6 +29,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
+        <meta name="format-detection" content="telephone=no,email=no" />
         <link
           rel="stylesheet"
           href="https://use.typekit.net/ttf8tdi.css"

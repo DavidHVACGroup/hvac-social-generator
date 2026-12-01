@@ -1321,3 +1321,36 @@ html, body { background: #f2f6f9; }
 .contact-heading span {
   white-space: nowrap !important;
 }
+
+/* Keep the footer contact stack within its own 165px band in canvas exports. */
+.card-footer .contact-details {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  left: 675px !important;
+  top: 50% !important;
+  width: 335px !important;
+  transform: translateY(-50%) !important;
+}
+
+.card-footer .contact-heading {
+  display: inline-flex !important;
+  width: max-content !important;
+  flex: 0 0 auto !important;
+}
+
+.card-footer .contact-rule {
+  flex: 0 0 1px !important;
+}
+
+.card-footer .contact-row,
+.card-footer .contact-row * {
+  text-decoration: none !important;
+  -webkit-text-decoration: none !important;
+}
+
+.card-footer .contact-row a {
+  color: inherit !important;
+  text-decoration: none !important;
+}

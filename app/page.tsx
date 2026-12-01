@@ -244,6 +244,16 @@ export default function Home() {
         // The live preview scales its parent on narrow screens. Remove that
         // transform in the cloned document so the PNG stays at native size.
         onclone: (clonedDocument) => {
+          let formatDetection = clonedDocument.querySelector<HTMLMetaElement>(
+            'meta[name="format-detection"]',
+          );
+          if (!formatDetection) {
+            formatDetection = clonedDocument.createElement("meta");
+            formatDetection.name = "format-detection";
+            clonedDocument.head.appendChild(formatDetection);
+          }
+          formatDetection.content = "telephone=no,email=no";
+
           const scaleWrapper = clonedDocument.querySelector<HTMLElement>(
             ".preview-card-scale",
           );
