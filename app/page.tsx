@@ -27,6 +27,51 @@ const defaultData: GeneratedData = {
   ],
 };
 
+async function waitForGraphicImages(element: HTMLElement) {
+  const imageUrls = new Set<string>();
+
+  element.querySelectorAll<HTMLImageElement>("img").forEach((image) => {
+    const source = image.currentSrc || image.src;
+    if (source) imageUrls.add(source);
+  });
+
+  const elementsWithGraphic = [element, ...element.querySelectorAll<HTMLElement>("*")];
+  const urlPattern = /url\(["']?(.*?)["']?\)/g;
+
+  elementsWithGraphic.forEach((child) => {
+    const backgroundImage = window.getComputedStyle(child).backgroundImage;
+    for (const match of backgroundImage.matchAll(urlPattern)) {
+      if (match[1]) imageUrls.add(new URL(match[1], document.baseURI).href);
+    }
+  });
+
+  await Promise.all(
+    [...imageUrls].map(
+      (source) =>
+        new Promise<void>((resolve) => {
+          const image = new Image();
+          const finish = () => resolve();
+          image.onload = finish;
+          image.onerror = finish;
+          image.src = source;
+
+          if (image.complete) finish();
+        }),
+    ),
+  );
+
+  await Promise.all(
+    Array.from(element.querySelectorAll<HTMLImageElement>("img"), (image) =>
+      image.decode().catch(() => undefined),
+    ),
+  );
+
+  // Let Safari paint decoded assets before html-to-image clones the graphic.
+  await new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+  );
+}
+
 export default function Home() {
   const graphicRef = useRef<HTMLDivElement>(null);
   const previewFrameRef = useRef<HTMLDivElement>(null);
@@ -217,8 +262,9 @@ export default function Home() {
 
     try {
       // Wait until the browser has loaded the web font before creating the PNG,
-      // then embed the font data so the exported image uses the same typeface.
+      // and wait for all graphic images so mobile Safari captures them too.
       await document.fonts.ready;
+      await waitForGraphicImages(graphicRef.current);
       const fontEmbedCSS = await getFontEmbedCSS(graphicRef.current);
 
       const dataUrl = await toPng(graphicRef.current, {
