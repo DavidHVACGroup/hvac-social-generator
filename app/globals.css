@@ -1327,11 +1327,11 @@ html, body { background: #f2f6f9; }
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-start !important;
-  justify-content: center !important;
+  justify-content: flex-start !important;
   left: 675px !important;
-  top: 50% !important;
+  top: 25px !important;
   width: 335px !important;
-  transform: translateY(-50%) !important;
+  transform: none !important;
 }
 
 .card-footer .contact-heading {
@@ -1350,7 +1350,29 @@ html, body { background: #f2f6f9; }
   -webkit-text-decoration: none !important;
 }
 
-.card-footer .contact-row a {
-  color: inherit !important;
+.card-footer .contact-value,
+.card-footer .contact-value:visited,
+.card-footer .contact-value:hover,
+.card-footer .contact-value:active {
+  display: block !important;
+  color: #fff !important;
   text-decoration: none !important;
+  text-decoration-line: none !important;
+  -webkit-text-decoration: none !important;
+  -webkit-text-decoration-line: none !important;
+  white-space: nowrap !important;
+}
+
+.card-footer .contact-value-phone {
+  font-weight: 800 !important;
+}
+
+/* Final footer positioning: move contact block right and hide divider edge. */
+.card-footer .contact-details {
+  left: 695px !important;
+  z-index: 3 !important;
+}
+
+.card-footer .consultant-image {
+  z-index: 4 !important;
 }
