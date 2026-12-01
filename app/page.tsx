@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getFontEmbedCSS, toPng } from "html-to-image";
+import html2canvas from "html2canvas-pro";
 import { signOut, useSession } from "next-auth/react";
 
 import { backgrounds } from "@/data/backgrounds";
@@ -26,79 +26,6 @@ const defaultData: GeneratedData = {
     "Permanent, Full-Time Role",
   ],
 };
-
-async function inlineGraphicImages(element: HTMLElement) {
-  const restore: Array<() => void> = [];
-
-  const toDataUrl = async (url: string) => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Could not load graphic image: ${url}`);
-
-    const blob = await response.blob();
-    return new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () =>
-        typeof reader.result === "string"
-          ? resolve(reader.result)
-          : reject(new Error("Could not encode graphic image."));
-      reader.onerror = () => reject(reader.error ?? new Error("Could not read graphic image."));
-      reader.readAsDataURL(blob);
-    });
-  };
-
-  try {
-    for (const image of element.querySelectorAll<HTMLImageElement>("img")) {
-      const source = image.currentSrc || image.src;
-      if (!source || source.startsWith("data:")) continue;
-
-      const oldSrc = image.getAttribute("src");
-      const oldSrcSet = image.getAttribute("srcset");
-      restore.push(() => {
-        if (oldSrc === null) image.removeAttribute("src");
-        else image.setAttribute("src", oldSrc);
-        if (oldSrcSet === null) image.removeAttribute("srcset");
-        else image.setAttribute("srcset", oldSrcSet);
-      });
-
-      image.removeAttribute("srcset");
-      image.src = await toDataUrl(source);
-      await image.decode();
-    }
-
-    const elements = [element, ...element.querySelectorAll<HTMLElement>("*")];
-    const urlPattern = /url\((?:["']?)(.*?)(?:["']?)\)/g;
-
-    for (const child of elements) {
-      const background = window.getComputedStyle(child).backgroundImage;
-      if (!background || background === "none" || !background.includes("url(")) continue;
-
-      const originalInlineBackground = child.style.backgroundImage;
-      let inlineBackground = background;
-      const matches = [...background.matchAll(urlPattern)];
-
-      for (const match of matches) {
-        const source = match[1];
-        if (!source || source.startsWith("data:")) continue;
-        const dataUrl = await toDataUrl(new URL(source, document.baseURI).href);
-        inlineBackground = inlineBackground.replace(match[0], `url("${dataUrl}")`);
-      }
-
-      restore.push(() => {
-        child.style.backgroundImage = originalInlineBackground;
-      });
-      child.style.backgroundImage = inlineBackground;
-    }
-
-    await new Promise<void>((resolve) =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-    );
-  } catch (error) {
-    restore.reverse().forEach((restoreElement) => restoreElement());
-    throw error;
-  }
-
-  return () => restore.reverse().forEach((restoreElement) => restoreElement());
-}
 
 export default function Home() {
   const graphicRef = useRef<HTMLDivElement>(null);
@@ -289,24 +216,33 @@ export default function Home() {
     setExporting(true);
 
     try {
-      // Wait until the browser has loaded the web font before creating the PNG,
-      // and inline image assets so mobile Safari embeds them in the PNG.
+      // Wait for fonts and raster assets before drawing the graphic to canvas.
       await document.fonts.ready;
-      const restoreGraphicImages = await inlineGraphicImages(graphicRef.current);
+      await Promise.all(
+        Array.from(graphicRef.current.querySelectorAll("img")).map(async (image) => {
+          if (!image.complete) {
+            await new Promise<void>((resolve, reject) => {
+              image.addEventListener("load", () => resolve(), { once: true });
+              image.addEventListener("error", () => reject(new Error(`Image failed to load: ${image.src}`)), { once: true });
+            });
+          }
+          if (typeof image.decode === "function") await image.decode();
+        }),
+      );
 
-      let dataUrl: string;
-      try {
-        const fontEmbedCSS = await getFontEmbedCSS(graphicRef.current);
-        dataUrl = await toPng(graphicRef.current, {
-          width: 1080,
-          height: 1080,
-          pixelRatio: 1,
-          cacheBust: true,
-          fontEmbedCSS,
-        });
-      } finally {
-        restoreGraphicImages();
-      }
+      const canvas = await html2canvas(graphicRef.current, {
+        width: 1080,
+        height: 1080,
+        scale: 1,
+        backgroundColor: "#00384f",
+        useCORS: true,
+        allowTaint: false,
+        imageTimeout: 20000,
+        logging: false,
+        scrollX: 0,
+        scrollY: 0,
+      });
+      const dataUrl = canvas.toDataURL("image/png");
 
       const safeTitle = data.job_title
         .toLowerCase()
