@@ -1,65 +1,559 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { toPng } from "html-to-image";
+import { signOut, useSession } from "next-auth/react";
+
+import { backgrounds } from "@/data/backgrounds";
+import { brands } from "@/data/brands";
+import { consultants } from "@/data/consultants";
+
+type GeneratedData = {
+  job_title: string;
+  locations: string[];
+  salary_display: string;
+  bullets: string[];
+};
+
+const defaultData: GeneratedData = {
+  job_title: "Solar / PV Electrician",
+  locations: ["Scotland"],
+  salary_display: "£50,000 basic",
+  bullets: [
+    "30 Days Holiday + Bank Holidays",
+    "Private Healthcare",
+    "Solar / PV Installations",
+    "Permanent, Full-Time Role",
+  ],
+};
 
 export default function Home() {
+  const graphicRef = useRef<HTMLDivElement>(null);
+  const { data: session, status } = useSession();
+
+  const [jd, setJd] = useState("");
+  const [data, setData] = useState<GeneratedData>(defaultData);
+  const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const [selectedBrandId, setSelectedBrandId] = useState("hvac");
+  const [postLabel, setPostLabel] = useState(brands[0].hotJobsLabel);
+  const [selectedConsultantId, setSelectedConsultantId] =
+    useState("rob-phillips");
+  const [selectedBackgroundId, setSelectedBackgroundId] =
+    useState("scotland");
+
+  const [region, setRegion] = useState("Scotland");
+  const [uploadedBackground, setUploadedBackground] = useState<string | null>(
+    null,
+  );
+
+  const selectedBrand =
+    brands.find((brand) => brand.id === selectedBrandId) ?? brands[0];
+
+  const selectedConsultant =
+    consultants.find(
+      (consultant) => consultant.id === selectedConsultantId,
+    ) ?? consultants[0];
+
+  const selectedBackground =
+    backgrounds.find(
+      (background) => background.id === selectedBackgroundId,
+    ) ?? backgrounds[0];
+
+  const backgroundImage =
+    uploadedBackground || selectedBackground.image;
+
+  const signedInEmail = session?.user?.email?.toLowerCase() ?? "";
+  const accountProfile = consultants.find(
+    (consultant) => consultant.id === session?.user?.consultantId,
+  );
+
+  useEffect(() => {
+    if (status === "authenticated" && accountProfile) {
+      setSelectedConsultantId(accountProfile.id);
+    }
+  }, [accountProfile?.id, status]);
+
+  const handleGenerate = async () => {
+    if (!jd.trim()) return;
+
+    setLoading(true);
+
+    try {
+      const res = await fetch("/api/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ jd }),
+      });
+
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(errorText || "Generate request failed");
+      }
+
+      const json = await res.json();
+
+      setData({
+        job_title: json.job_title || "Job Title",
+        locations: json.locations?.length
+          ? json.locations
+          : ["Location TBC"],
+        salary_display:
+          json.salary_display || "Salary available on application",
+        bullets: json.bullets?.slice(0, 4) || [],
+      });
+
+      if (json.locations?.[0]) {
+        setRegion(json.locations[0]);
+      }
+    } catch (error) {
+      console.error("Generate failed:", error);
+      alert("Something went wrong generating the post.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBackgroundChange = (backgroundId: string) => {
+    const chosenBackground = backgrounds.find(
+      (background) => background.id === backgroundId,
+    );
+
+    setSelectedBackgroundId(backgroundId);
+    setUploadedBackground(null);
+
+    if (chosenBackground) {
+      setRegion(chosenBackground.region);
+    }
+  };
+
+  const handleBackgroundUpload = (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    const objectUrl = URL.createObjectURL(file);
+    setUploadedBackground(objectUrl);
+  };
+
+  const updateBullet = (index: number, value: string) => {
+    const updatedBullets = [...data.bullets];
+    updatedBullets[index] = value;
+
+    setData({
+      ...data,
+      bullets: updatedBullets,
+    });
+  };
+
+  const addBullet = () => {
+    if (data.bullets.length >= 4) return;
+
+    setData({
+      ...data,
+      bullets: [...data.bullets, ""],
+    });
+  };
+
+  const removeBullet = (index: number) => {
+    setData({
+      ...data,
+      bullets: data.bullets.filter((_, bulletIndex) => bulletIndex !== index),
+    });
+  };
+
+  const downloadGraphic = async () => {
+    if (!graphicRef.current) return;
+
+    setExporting(true);
+
+    try {
+      const dataUrl = await toPng(graphicRef.current, {
+        width: 1080,
+        height: 1080,
+        pixelRatio: 1,
+        cacheBust: true,
+      });
+
+      const safeTitle = data.job_title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+
+      const link = document.createElement("a");
+      link.download = `${safeTitle || "hvac-social-post"}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (error) {
+      console.error("Export failed:", error);
+      alert("The graphic could not be downloaded.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <main className="generator-page">
+      <section className="controls-panel">
+        <h1>HVAC Social Generator</h1>
+
+        <section className="account-profile" aria-label="Your profile">
+          <div className="account-profile-main">
+            {accountProfile?.image || session?.user?.image ? (
+              <img
+                className="account-profile-photo"
+                src={accountProfile?.image || session?.user?.image || ""}
+                alt=""
+              />
+            ) : (
+              <div className="account-profile-initials" aria-hidden="true">
+                {(session?.user?.name || signedInEmail)
+                  .split(/[\s@.]+/)
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((part) => part[0]?.toUpperCase())
+                  .join("")}
+              </div>
+            )}
+            <div className="account-profile-copy">
+              <span className="account-profile-kicker">Signed in</span>
+              <strong>{session?.user?.name || signedInEmail}</strong>
+              <span>{accountProfile ? "Consultant profile" : "Marketing admin"}</span>
+            </div>
+            <button
+              type="button"
+              className="sign-out-button"
+              onClick={() => signOut({ redirectTo: "/login" })}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+              Sign out
+            </button>
+          </div>
+          {accountProfile && (
+            <div className="account-profile-details">
+              <span>{accountProfile.email}</span>
+              <span>{accountProfile.phone}</span>
+            </div>
+          )}
+        </section>
+
+        <div className="editor-grid">
+          <label>
+            Brand
+            <select
+              value={selectedBrandId}
+              onChange={(event) => {
+                const brandId = event.target.value;
+                const brand = brands.find((item) => item.id === brandId);
+
+                setSelectedBrandId(brandId);
+                setPostLabel(brand?.hotJobsLabel ?? "HOT JOBS");
+              }}
             >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+              {brands.map((brand) => (
+                <option key={brand.id} value={brand.id}>
+                  {brand.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Consultant
+            <select
+              value={selectedConsultantId}
+              onChange={(event) =>
+                setSelectedConsultantId(event.target.value)
+              }
+            >
+              {consultants.map((consultant) => (
+                <option key={consultant.id} value={consultant.id}>
+                  {consultant.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Background
+            <select
+              value={selectedBackgroundId}
+              onChange={(event) =>
+                handleBackgroundChange(event.target.value)
+              }
+            >
+              {backgrounds.map((background) => (
+                <option key={background.id} value={background.id}>
+                  {background.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Upload custom background
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleBackgroundUpload}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </label>
         </div>
-      </main>
+
+        <label>Paste Job Description</label>
+
+        <textarea
+          value={jd}
+          onChange={(event) => setJd(event.target.value)}
+          placeholder="Paste the full job description here..."
+        />
+
+        <button
+          type="button"
+          onClick={handleGenerate}
+          disabled={loading}
+          className="generate-button"
+        >
+          {loading ? "Generating..." : "Generate Post"}
+        </button>
+
+        <div className="editor-grid">
+          <label>
+            Post label
+            <input
+              value={postLabel}
+              onChange={(event) => setPostLabel(event.target.value)}
+              placeholder="HOT JOBS"
+            />
+          </label>
+
+          <label>
+            Region heading
+            <input
+              value={region}
+              onChange={(event) => setRegion(event.target.value)}
+            />
+          </label>
+
+          <label>
+            Job title
+            <input
+              value={data.job_title}
+              onChange={(event) =>
+                setData({
+                  ...data,
+                  job_title: event.target.value,
+                })
+              }
+            />
+          </label>
+
+          <label>
+            Location
+            <input
+              value={data.locations.join(", ")}
+              onChange={(event) =>
+                setData({
+                  ...data,
+                  locations: event.target.value
+                    .split(",")
+                    .map((item) => item.trim())
+                    .filter(Boolean),
+                })
+              }
+            />
+          </label>
+
+          <label>
+            Salary
+            <input
+              value={data.salary_display}
+              onChange={(event) =>
+                setData({
+                  ...data,
+                  salary_display: event.target.value,
+                })
+              }
+            />
+          </label>
+        </div>
+
+        <div className="bullet-editor">
+          <div className="bullet-editor-heading">
+            <h2>Bullet points</h2>
+
+            <button
+              type="button"
+              onClick={addBullet}
+              disabled={data.bullets.length >= 4}
+              className="secondary-button"
+            >
+              Add bullet
+            </button>
+          </div>
+
+          {data.bullets.map((bullet, index) => (
+            <div className="bullet-input-row" key={index}>
+              <input
+                value={bullet}
+                maxLength={55}
+                onChange={(event) =>
+                  updateBullet(index, event.target.value)
+                }
+              />
+
+              <button
+                type="button"
+                onClick={() => removeBullet(index)}
+                className="remove-button"
+                aria-label={`Remove bullet ${index + 1}`}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={downloadGraphic}
+          disabled={exporting}
+          className="download-button"
+        >
+          {exporting ? "Preparing PNG..." : "Download PNG"}
+        </button>
+      </section>
+
+      <section className="preview-panel">
+        <h2>Preview</h2>
+
+        <div className="social-card-frame">
+          <div ref={graphicRef} className="social-card">
+
+            <div
+              className="social-background"
+              style={{
+                backgroundImage: `url("/assets/social-background.jpg")`,
+              }}
+            />
+
+            <div
+              className="location-photo"
+              style={{
+                backgroundImage: `url("${backgroundImage}")`,
+              }}
+            />
+
+            <div className="card-content">
+              <div className="region-row">
+                <span>{postLabel.trim().toUpperCase() || "HOT JOBS"} /</span>
+                <strong>{region}</strong>
+              </div>
+
+              <div className="region-rule" />
+
+              <div className="job-title">
+  <img
+    className="title-chevron-image"
+    src="/assets/hvac-arrows.png"
+    alt=""
+  />
+
+  <div>
+    {(() => {
+      const words = data.job_title.trim().split(/\s+/);
+      const isSingleWord = words.length === 1;
+
+      const boldText = isSingleWord
+        ? data.job_title
+        : words.slice(0, -1).join(" ");
+
+      const lightText = isSingleWord
+        ? ""
+        : words.slice(-1).join(" ");
+
+      return (
+        <>
+          <span className="title-line title-line-bold">
+            {boldText}
+          </span>
+
+          {!isSingleWord && (
+            <span className="title-line title-line-light">
+              {lightText}
+            </span>
+          )}
+        </>
+      );
+    })()}
+  </div>
+</div>
+
+              <div className="location">
+                {data.locations.join(", ")}
+              </div>
+
+              <div className="salary">{data.salary_display}</div>
+
+              <div className="bullet-grid">
+                {data.bullets.slice(0, 4).map((bullet, index) => (
+                  <div className="bullet-item" key={index}>
+                    <span>•</span>
+                    <p>{bullet}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <footer className="card-footer">
+  <div className="footer-logo">
+    <img
+      src={selectedBrand.logo}
+      alt={selectedBrand.name}
+    />
+  </div>
+
+  <div className="consultant-image">
+    <img
+      src={selectedConsultant.image}
+      alt={selectedConsultant.name}
+    />
+  </div>
+
+  <div className="contact-details">
+    <div className="contact-heading">
+      <strong>INTERESTED?</strong>
+      <span>GET IN TOUCH</span>
     </div>
+
+    <div className="contact-rule" />
+
+    <div className="contact-row">
+      <img
+        className="contact-icon-image"
+        src="/assets/email.png"
+        alt=""
+      />
+      {selectedConsultant.email}
+    </div>
+
+    <div className="contact-row">
+      <img
+        className="contact-icon-image"
+        src="/assets/phone-call.png"
+        alt=""
+        />
+      <strong>{selectedConsultant.phone}</strong>
+    </div>
+  </div>
+</footer>
+          </div>
+        </div>
+      </section>
+    </main>
   );
 }
