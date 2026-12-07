@@ -678,7 +678,12 @@ export default function Home() {
         src="/assets/email.png"
         alt=""
       />
-      {selectedConsultant.email}
+      <a
+        className="contact-value"
+        href={`mailto:${selectedConsultant.email}`}
+      >
+        {selectedConsultant.email}
+      </a>
     </div>
 
     <div className="contact-row">
@@ -687,7 +692,12 @@ export default function Home() {
         src="/assets/phone-call.png"
         alt=""
         />
-      <strong>{selectedConsultant.phone}</strong>
+      <a
+        className="contact-value contact-value-phone"
+        href={`tel:${selectedConsultant.phone.replace(/[^\d+]/g, "")}`}
+      >
+        {selectedConsultant.phone}
+      </a>
     </div>
   </div>
 </footer>

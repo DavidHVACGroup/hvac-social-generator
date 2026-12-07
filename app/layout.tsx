@@ -36,7 +36,6 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
       </head>
-
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>
       </body>
