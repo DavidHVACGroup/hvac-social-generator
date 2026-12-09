@@ -280,6 +280,27 @@ select {
   align-items: center;
 }
 
+.field-hint {
+  display: block;
+  margin: 5px 0 2px;
+  color: #687b89;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.field-hint-warning {
+  color: #8a4b00;
+}
+
+.bullet-value-control {
+  min-width: 0;
+}
+
+.bullet-value-control input {
+  margin-bottom: 0;
+}
+
 .secondary-button {
   border: 1px solid #008fd4;
   border-radius: 8px;
@@ -354,7 +375,8 @@ select {
   background-repeat: no-repeat;
 }
 
-.location-photo {
+.location-photo,
+.location-video {
   position: absolute;
   top: 0;
   left: 0;
@@ -371,6 +393,12 @@ select {
     100% 85%,
     0 45%
   );
+}
+
+.location-video {
+  width: 100%;
+  height: 480px;
+  object-fit: cover;
 }
 
 .card-content {
@@ -1376,4 +1404,260 @@ html, body { background: #f2f6f9; }
 
 .card-footer .consultant-image {
   z-index: 4 !important;
+}
+
+/* General Post templates: two image-led layouts with only headline and copy. */
+.general-post-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  margin-top: 16px;
+}
+
+.general-post-fields label:last-child {
+  grid-column: 1 / -1;
+}
+
+.general-post-fields textarea {
+  min-height: 120px;
+}
+
+.general-card .general-photo {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  object-fit: cover;
+}
+
+.general-card .general-copy {
+  position: absolute;
+  z-index: 2;
+  color: #fff;
+}
+
+.general-card .general-copy h3 {
+  margin: 0;
+  color: #fff;
+  font-size: 82px;
+  font-weight: 300;
+  line-height: 1.02;
+  letter-spacing: -1.6px;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.general-card .general-heading-emphasis {
+  display: inline-block;
+  padding-bottom: 4px;
+  font-weight: 800;
+  font-style: italic;
+}
+
+.general-card .general-copy p {
+  margin: 34px 0 0;
+  color: var(--blue);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.general-card .general-logo {
+  position: absolute;
+  display: block;
+  width: 250px;
+  height: 120px;
+  object-fit: contain;
+}
+
+.general-card-photo-top .general-photo {
+  inset: 0 0 auto;
+  width: 100%;
+  height: 620px;
+  object-position: center 38%;
+  clip-path: polygon(0 0, 100% 0, 100% 68%, 0 40%);
+}
+
+.general-card-photo-top .general-copy {
+  inset: 455px 105px 125px;
+}
+
+.general-card-photo-top .general-logo {
+  right: 0;
+  bottom: -95px;
+}
+
+.general-card-photo-right .general-photo {
+  top: 0;
+  right: 0;
+  width: 49%;
+  height: 100%;
+  object-position: center;
+  clip-path: polygon(21% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.general-card-photo-right .general-copy {
+  top: 155px;
+  left: 75px;
+  bottom: 105px;
+  width: 58%;
+}
+
+.general-card-photo-right .general-copy h3 {
+  font-size: 74px;
+  line-height: 1.08;
+}
+
+.general-card-photo-right .general-copy p {
+  margin-top: 38px;
+  font-size: 34px;
+  line-height: 1.3;
+}
+
+.general-card-photo-right .general-logo {
+  left: 0;
+  bottom: -65px;
+}
+
+@media (max-width: 700px) {
+  .general-post-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .general-post-fields label:last-child {
+    grid-column: auto;
+  }
+}
+
+
+/* The General Post Type selector sits immediately below Post type. */
+.general-type-field {
+  display: block;
+  margin-top: 12px;
+}
+
+/* Transparent brand overlays define the split edge for each General Post type. */
+.general-card .general-template-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.general-card .general-copy {
+  z-index: 3;
+}
+
+
+/* Type 2 copy width keeps the supporting paragraph near 32 characters per line. */
+.general-card-photo-right .general-copy p {
+  max-width: 470px;
+}
+
+/* Custom dropdowns keep the menu square and flush with the field edge. */
+.controls-panel .custom-dropdown {
+  position: relative;
+  width: 100%;
+  margin-top: 7px;
+}
+
+.controls-panel .custom-dropdown.is-open {
+  z-index: 100;
+}
+
+.controls-panel .custom-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #ccd9e2;
+  border-radius: 0;
+  color: #172f40;
+  background: #fff;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.controls-panel .custom-dropdown-trigger:focus-visible {
+  outline: 2px solid #56a9d1;
+  outline-offset: 1px;
+}
+
+.custom-dropdown-chevron {
+  width: 8px;
+  height: 8px;
+  margin: -4px 2px 0 12px;
+  flex: 0 0 auto;
+  border-right: 1.5px solid var(--navy);
+  border-bottom: 1.5px solid var(--navy);
+  transform: rotate(45deg);
+}
+
+.custom-dropdown-menu {
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 0;
+  z-index: 101;
+  width: 100%;
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid #ccd9e2;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: 0 8px 18px rgba(0, 35, 55, 0.16);
+}
+
+.custom-dropdown-option {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 0;
+  color: #172f40;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.custom-dropdown-option:hover,
+.custom-dropdown-option:focus-visible {
+  color: #fff;
+  background: var(--navy);
+  outline: none;
+}
+
+.custom-dropdown-option.is-selected {
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.custom-dropdown-option.is-selected:hover,
+.custom-dropdown-option.is-selected:focus-visible {
+  color: #fff;
+}
+
+
+.video-export-note {
+  display: block;
+  margin-top: 5px;
+  color: #527084;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+
+/* Video backgrounds use the same clipped area and crop as their image versions. */
+.general-card .general-video {
+  object-fit: cover;
+  pointer-events: none;
 }

@@ -1,15 +1,16 @@
-import { timingSafeEqual } from "node:crypto";
 import NextAuth from "next-auth";
 import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id";
-import Credentials from "next-auth/providers/credentials";
 
 import { consultants } from "@/data/consultants";
 
-const issuer = process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;
-const isSingleTenantIssuer = Boolean(
-  issuer &&
-    /^https:\/\/login\.microsoftonline\.com\/[0-9a-f-]+\/v2\.0$/i.test(issuer),
+const tenantId = process.env.AUTH_MICROSOFT_ENTRA_ID_HVAC_TENANT_ID;
+const clientId = process.env.AUTH_MICROSOFT_ENTRA_ID_ID;
+const clientSecret = process.env.AUTH_MICROSOFT_ENTRA_ID_SECRET;
+const tenantIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const entraConfigured = Boolean(
+  tenantId && tenantIdPattern.test(tenantId) && clientId && clientSecret,
 );
+
 const adminEmails = new Set(
   (process.env.HVAC_ADMIN_EMAILS ?? "")
     .split(",")
@@ -17,51 +18,49 @@ const adminEmails = new Set(
     .filter(Boolean),
 );
 
+const normalizeEmail = (email?: string | null) => email?.trim().toLowerCase();
+
 const consultantForEmail = (email?: string | null) => {
-  if (!email) return undefined;
-  const normalizedEmail = email.toLowerCase();
+  const normalizedEmail = normalizeEmail(email);
+  if (!normalizedEmail) return undefined;
+
   return consultants.find(
     (consultant) =>
       consultant.id !== "default" &&
-      consultant.email.toLowerCase() === normalizedEmail,
+      consultant.email.trim().toLowerCase() === normalizedEmail,
   );
 };
 
-const sharedLoginEmail = (process.env.HVAC_SHARED_LOGIN_EMAIL ?? "marketing@hvacrecruitment.com").trim().toLowerCase();
-const sharedLoginPassword = process.env.HVAC_SHARED_LOGIN_PASSWORD;
-
-const isAdminEmail = (email?: string | null) =>
-  Boolean(email && (adminEmails.has(email.toLowerCase()) || email.toLowerCase() === sharedLoginEmail));
+const isAdminEmail = (email?: string | null) => {
+  const normalizedEmail = normalizeEmail(email);
+  return Boolean(normalizedEmail && adminEmails.has(normalizedEmail));
+};
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  providers: [
-    ...(isSingleTenantIssuer
-      ? [
-          MicrosoftEntraID({
-            clientId: process.env.AUTH_MICROSOFT_ENTRA_ID_ID,
-            clientSecret: process.env.AUTH_MICROSOFT_ENTRA_ID_SECRET,
-            issuer,
-          }),
-        ]
-      : []),
-    Credentials({
-      id: "marketing",
-      name: "Marketing shared access",
-      credentials: {
-        email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" },
-      },
-      async authorize(credentials) {
-        const email = String(credentials?.email ?? "").trim().toLowerCase();
-        const password = String(credentials?.password ?? "");
-        if (!sharedLoginPassword || email !== sharedLoginEmail || !password) return null;
-        const expected = Buffer.from(sharedLoginPassword);
-        const supplied = Buffer.from(password);
-        if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) return null;
-        return { id: "marketing-shared", email: sharedLoginEmail, name: "Marketing team" };
-      },
-    }),
-  ],
+  providers: entraConfigured
+    ? [
+        MicrosoftEntraID({
+          id: "microsoft-entra-id",
+          name: "HVAC Recruitment",
+          clientId,
+          clientSecret,
+          issuer: `https://login.microsoftonline.com/${tenantId}/v2.0`,
+          authorization: { params: { scope: "openid profile email" } },
+          profile(profile) {
+            return {
+              id: profile.sub,
+              name: profile.name ?? null,
+              email:
+                profile.email ??
+                profile.preferred_username ??
+                profile.unique_name ??
+                null,
+              image: null,
+            };
+          },
+        }),
+      ]
+    : [],
   pages: {
     signIn: "/login",
   },
@@ -69,10 +68,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     strategy: "jwt",
   },
   callbacks: {
-    async signIn({ user, account }) {
-      if (account?.provider === "marketing") return Boolean(sharedLoginPassword && user.email?.toLowerCase() === sharedLoginEmail);
-      if (!isSingleTenantIssuer || !user.email) return false;
-      return isAdminEmail(user.email) || Boolean(consultantForEmail(user.email));
+    async signIn({ user, profile }) {
+      const tokenTenantId = (profile as { tid?: unknown } | undefined)?.tid;
+      const email = normalizeEmail(user.email);
+
+      if (
+        !entraConfigured ||
+        typeof tokenTenantId !== "string" ||
+        tokenTenantId.toLowerCase() !== tenantId?.toLowerCase() ||
+        !email
+      ) {
+        return false;
+      }
+
+      return isAdminEmail(email) || Boolean(consultantForEmail(email));
     },
     async jwt({ token, user }) {
       const email = user?.email ?? token.email;
@@ -94,4 +103,3 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
 });
-
