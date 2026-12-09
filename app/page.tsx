@@ -20,6 +20,10 @@ type PostType = "job" | "general";
 type GeneralLayout = "photo-top" | "photo-right";
 type DropdownOption = { value: string; label: string };
 
+// Temporarily hide video backgrounds and MP4 export while keeping the
+// implementation available to re-enable when the production limit is resolved.
+const VIDEO_FEATURE_ENABLED = false;
+
 type DropdownProps = {
   value: string;
   options: DropdownOption[];
@@ -284,7 +288,9 @@ export default function Home() {
   const selectedVideoBackground = videoBackgrounds.find(
     (video) => video.id === selectedVideoBackgroundId,
   );
-  const activeVideo = uploadedVideo || selectedVideoBackground?.src || null;
+  const activeVideo = VIDEO_FEATURE_ENABLED
+    ? uploadedVideo || selectedVideoBackground?.src || null
+    : null;
 
   useEffect(() => () => {
     if (uploadedBackground) URL.revokeObjectURL(uploadedBackground);
@@ -873,33 +879,37 @@ export default function Home() {
             />
           </label>
 
-          <label>
-            Video background library
-            <Dropdown
-              value={selectedVideoBackgroundId}
-              ariaLabel="Video background library"
-              onChange={(videoId) => {
-                setSelectedVideoBackgroundId(videoId);
-                setUploadedVideo(null);
-                setUploadedBackground(null);
-              }}
-              options={[
-                { value: "", label: videoBackgrounds.length ? "Choose a video" : "No preset videos added yet" },
-                ...videoBackgrounds.map((video) => ({ value: video.id, label: video.name })),
-              ]}
-            />
-            <small className="video-export-note">Approved library clips can be added to the video list.</small>
-          </label>
+          {VIDEO_FEATURE_ENABLED && (
+            <>
+              <label>
+                Video background library
+                <Dropdown
+                  value={selectedVideoBackgroundId}
+                  ariaLabel="Video background library"
+                  onChange={(videoId) => {
+                    setSelectedVideoBackgroundId(videoId);
+                    setUploadedVideo(null);
+                    setUploadedBackground(null);
+                  }}
+                  options={[
+                    { value: "", label: videoBackgrounds.length ? "Choose a video" : "No preset videos added yet" },
+                    ...videoBackgrounds.map((video) => ({ value: video.id, label: video.name })),
+                  ]}
+                />
+                <small className="video-export-note">Approved library clips can be added to the video list.</small>
+              </label>
 
-          <label>
-            Upload video background
-            <input
-              type="file"
-              accept="video/mp4,video/webm,video/quicktime,video/*"
-              onChange={handleVideoUpload}
-            />
-            {activeVideo && <small className="video-export-note">The preview loops. Export creates a 10-second MP4.</small>}
-          </label>
+              <label>
+                Upload video background
+                <input
+                  type="file"
+                  accept="video/mp4,video/webm,video/quicktime,video/*"
+                  onChange={handleVideoUpload}
+                />
+                {activeVideo && <small className="video-export-note">The preview loops. Export creates a 10-second MP4.</small>}
+              </label>
+            </>
+          )}
         </div>
 
         {postType === "job" ? (
