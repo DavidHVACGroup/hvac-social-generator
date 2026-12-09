@@ -53,7 +53,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               email:
                 profile.email ??
                 profile.preferred_username ??
-                profile.unique_name ??
                 null,
               image: null,
             };
