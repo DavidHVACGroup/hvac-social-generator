@@ -36,6 +36,9 @@ const isAdminEmail = (email?: string | null) => {
   return Boolean(normalizedEmail && adminEmails.has(normalizedEmail));
 };
 
+const isHvacEmail = (email?: string | null) =>
+  normalizeEmail(email)?.endsWith("@hvacrecruitment.com") ?? false;
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: entraConfigured
     ? [
@@ -80,7 +83,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return false;
       }
 
-      return isAdminEmail(email) || Boolean(consultantForEmail(email));
+      return isHvacEmail(email);
     },
     async jwt({ token, user }) {
       const email = user?.email ?? token.email;
